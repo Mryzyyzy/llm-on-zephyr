@@ -285,7 +285,7 @@ static int llm_start_engine(void)
 	llm_prepare_weights(CONFIG_LLM_ARENA_MAX_SIZE);
 	tp_set_threads(saved_threads);
 
-	if (!g_llm.packed_weights) {
+	if (IS_ENABLED(CONFIG_LLM_HVF) && !g_llm.packed_weights) {
 		/* Warm host stage-2 mappings before the first inference. */
 		const volatile uint8_t *mp = g_llm.model_base;
 		for (uint64_t off = 0; off < g_llm.model_size; off += 4096ULL) {
@@ -499,7 +499,10 @@ int main(void)
 {
 	uint64_t t_boot = k_cycle_get_64();
 
-	if (IS_ENABLED(CONFIG_LLM_AUTO_BENCH)) {
+	if (!IS_ENABLED(CONFIG_LLM_HVF)) {
+		printf("os      : Zephyr RTOS %s (%u CPUs, timer=%u Hz)\n",
+		       CONFIG_BOARD, arch_num_cpus(), sys_clock_hw_cycles_per_sec());
+	} else if (IS_ENABLED(CONFIG_LLM_AUTO_BENCH)) {
 		printf("\n============================================================\n");
 		printf(" llm.asm -> Zephyr ARM64 HVF (NEON SDOT + SME2)\n");
 		printf("============================================================\n");
