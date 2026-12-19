@@ -3,6 +3,9 @@
 #include <stdatomic.h>
 #include <string.h>
 #include "llm_engine.h"
+#ifdef CONFIG_LLM_RK3588
+#include "rk3588.h"
+#endif
 
 #define TP_WORKER_STACK_SIZE 8192
 #define TP_CACHE_LINE        128
@@ -326,7 +329,7 @@ static void tp_worker_entry(void *p1, void *p2, void *p3)
 	}
 }
 
-void tp_init(uint32_t max_threads)
+int tp_init(uint32_t max_threads)
 {
 	uint32_t cpus = arch_num_cpus();
 
@@ -353,10 +356,25 @@ void tp_init(uint32_t max_threads)
 					      (void *)(uintptr_t)i, NULL, NULL,
 					      K_PRIO_COOP(2), 0, K_FOREVER);
 #ifdef CONFIG_SCHED_CPU_MASK
-		k_thread_cpu_pin(tid, (int)i);
+#ifdef CONFIG_LLM_RK3588
+		int cpu = llm_rk3588_cpu(i);
+#else
+		int cpu = (int)i;
+#endif
+		int err = k_thread_cpu_pin(tid, cpu);
+
+		if (err) {
+			for (uint32_t j = 1; j <= i; ++j) {
+				k_thread_abort(&g_worker_threads[j]);
+			}
+			g_max_threads = 1;
+			g_cur_threads = 1;
+			return err;
+		}
 #endif
 		k_thread_start(tid);
 	}
+	return 0;
 }
 
 void tp_set_threads(uint32_t n_threads)
