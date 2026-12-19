@@ -2,6 +2,10 @@ cmake_minimum_required(VERSION 3.20.0)
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(llm_on_zephyr)
 
+if(CONFIG_BOARD_ATK_DLRK3588 AND NOT CONFIG_LLM_RK3588)
+  message(FATAL_ERROR "Use -b atk_dlrk3588/rk3588/smp for llm-on-zephyr on ATK-DLRK3588")
+endif()
+
 if(CONFIG_LLM_RK3588 AND (NOT CONFIG_SMP OR NOT CONFIG_SCHED_CPU_MASK))
   message(FATAL_ERROR "The RK3588 inference engine requires "
                       "CONFIG_SMP=y and CONFIG_SCHED_CPU_MASK=y")

@@ -11,6 +11,7 @@ config LLM_HVF
 
 config LLM_RK3588
 	bool
+	default y if BOARD_ATK_DLRK3588_RK3588_SMP
 
 config LLM_MODEL_PHYS_ADDR
 	hex "Physical address where .asmbin weights are preloaded" if !LLM_RK3588
